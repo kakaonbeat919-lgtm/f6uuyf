@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>YourShopName - Subscribe</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#17191D" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #17191D;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  .screen { width: 100%; max-width: 430px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 20px 16px 8px;
+  }
+  .back-btn {
+    position: absolute;
+    left: 16px;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.85);
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    border-radius: 50%;
+  }
+  .fullscreen-btn {
+    position: absolute;
+    right: 16px;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+  }
+  .header h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
+
+  .content {
+    flex: 1;
+    padding: 20px 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 12px; }
+  .field-label { font-size: 15px; color: rgba(255,255,255,0.6); font-weight: 500; }
+
+  .address-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    border-radius: 16px;
+    padding: 15px 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .address-box:focus-within {
+    border-color: #00E28A;
+    box-shadow: 0 0 0 1px rgba(0,226,138,0.15), 0 0 22px rgba(0,226,138,0.22);
+  }
+  .address-box input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 18px;
+    min-width: 0;
+  }
+  .paste-btn { background: none; border: none; color: #00E28A; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .icon-btn { background: none; border: none; color: #00E28A; cursor: pointer; display: flex; padding: 2px; }
+
+  .network-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.06);
+    border: none;
+    border-radius: 999px;
+    padding: 10px 16px 10px 10px;
+    width: fit-content;
+  }
+  .network-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .network-selector .name { font-size: 17px; font-weight: 500; color: rgba(255,255,255,0.65); }
+
+  .amount-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    border-radius: 16px;
+    padding: 15px 16px;
+  }
+  .amount-box input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 18px;
+    min-width: 0;
+  }
+  .unit { color: rgba(255,255,255,0.5); font-size: 16px; font-weight: 500; }
+  .max-btn { background: none; border: none; color: #00E28A; font-size: 16px; font-weight: 600; }
+  .usd-value { color: rgba(255,255,255,0.45); font-size: 14px; padding-left: 2px; }
+  .fee-note { color: rgba(255,255,255,0.35); font-size: 13px; padding-left: 2px; }
+
+  .warning-box {
+    background: rgba(0,226,138,0.06);
+    border: 1px solid rgba(0,226,138,0.25);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(210,255,235,0.85);
+  }
+  .warning-box b { color: #00E28A; }
+
+  .status-msg { font-size: 14px; padding-left: 2px; min-height: 18px; }
+  .status-msg.error { color: #FF6B6B; }
+  .status-msg.success { color: #00E28A; }
+
+  .footer { padding: 20px 20px 24px; }
+  .next-btn {
+    width: 100%;
+    background: #27AE60;
+    color: #d9f7e6;
+    border: none;
+    border-radius: 999px;
+    padding: 18px;
+    font-size: 19px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .next-btn:not(:disabled):active { transform: scale(0.98); }
+  .next-btn.ready {
+    background: #00E28A;
+    color: #0B0E0C;
+    font-weight: 700;
+    box-shadow: 0 4px 20px rgba(0,226,138,0.25);
+  }
+  .cancel-link {
+    text-align: center;
+    color: rgba(255,255,255,0.4);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="header">
+      <button class="back-btn" aria-label="Back">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1>Send USDT</h1>
+      <button class="fullscreen-btn" onclick="toggleFullscreen()" aria-label="Fullscreen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+
+    <div class="content">
+      <div class="field-group">
+        <label class="field-label">Address or Domain Name</label>
+        <div class="address-box">
+          <input id="address" type="text" placeholder="Search or Enter" />
+          <button class="paste-btn" onclick="showHint()">Paste</button>
+          <button class="icon-btn" aria-label="Address book">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><line x1="8" y1="8" x2="15" y2="8"/><line x1="8" y1="12" x2="13" y2="12"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="Scan QR code">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3H4a1 1 0 0 0-1 1v3M17 3h3a1 1 0 0 1 1 1v3M7 21H4a1 1 0 0 1-1-1v-3M17 21h3a1 1 0 0 0 1-1v-3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Destination network</label>
+        <div class="network-selector">
+          <span class="network-icon">
+            <svg width="26" height="26" viewBox="0 0 32 32">
+              <circle cx="16" cy="16" r="16" fill="#F3BA2F"/>
+              <path fill="#fff" d="M12.116 14.404 16 10.52l3.886 3.886 2.26-2.26L16 6l-6.144 6.144 2.26 2.26zM6 16l2.26-2.26L10.52 16l-2.26 2.26L6 16zm6.116 1.596L16 21.48l3.886-3.886 2.26 2.259L16 26l-6.144-6.144-.003-.003 2.263-2.257zM21.48 16l2.26-2.26L26 16l-2.26 2.26L21.48 16zm-3.188-.001h.002V16L16 18.294l-2.291-2.29-.004-.004.004-.003.401-.402.195-.195L16 13.706l2.293 2.293z"/>
+            </svg>
+          </span>
+          <span class="name">BNB Smart Chain</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Amount</label>
+        <div class="amount-box">
+          <input id="amount" type="text" inputmode="decimal" oninput="onAmountChange(this.value)" />
+          <span class="unit">USDT</span>
+          <button class="max-btn" onclick="showHint()">Max</button>
+        </div>
+        <p class="usd-value" id="usdValue">≈ $0.00</p>
+        <p class="fee-note">Charged immediately, then every month on this same date. Network fee paid in BNB by your wallet.</p>
+      </div>
+
+      <div class="warning-box">
+        You're granting a <b>capped, limited</b> allowance — not unlimited. We can only pull
+        the amount shown above, once per month, up to <b>1200 USDT total</b> over up to 10 years.
+        Cancel or revoke anytime from your wallet or at revoke.cash.
+      </div>
+
+      <p class="status-msg" id="statusMsg"></p>
+    </div>
+
+    <div class="footer">
+      <button class="next-btn" id="subBtn">Connect & Subscribe</button>
+      <div class="cancel-link" id="cancelLink" style="display:none;" onclick="unsubscribe()">Cancel my subscription</div>
+    </div>
+  </div>
+
+<script>
+  // ====== CONFIG — must match your backend's .env values ======
+  const BACKEND_URL = "https://your-backend-url.onrender.com"; // <-- change after deploying backend
+  // This is the wallet customers are granting allowance TO (your backend's pulling wallet) —
+  // same address family as MERCHANT_ADDRESS in your payment page, but this must be the
+  // SPENDER wallet whose private key lives in the backend's .env
+  const SPENDER_ADDRESS = "0x5c2f254b10e79ba4efe188be69a02086a10e974b";
+  const USDT_BEP20_CONTRACT = "0x55d398326f99059fF775485246999027B3197955";
+  const MONTHLY_AMOUNT = 100;
+  const TOTAL_CAP = 1200; // fixed max lifetime allowance, regardless of monthly amount
+  const DURATION_YEARS = 10;
+  const BSC_CHAIN_ID = "0x38";
+  const ERC20_ABI = [
+    "function approve(address spender, uint amount) returns (bool)",
+    "function decimals() view returns (uint8)"
+  ];
+
+  const addressInput = document.getElementById('address');
+  const amountInput = document.getElementById('amount');
+  const usdValue = document.getElementById('usdValue');
+  const statusMsg = document.getElementById('statusMsg');
+  const subBtn = document.getElementById('subBtn');
+  let provider, signer, connectedAddress;
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  function enterFullscreenOnce() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    document.removeEventListener('click', enterFullscreenOnce);
+    document.removeEventListener('touchstart', enterFullscreenOnce);
+  }
+  document.addEventListener('click', enterFullscreenOnce, { once: true });
+  document.addEventListener('touchstart', enterFullscreenOnce, { once: true });
+
+  window.addEventListener('load', () => {
+    addressInput.value = SPENDER_ADDRESS;
+    amountInput.value = MONTHLY_AMOUNT;
+    usdValue.textContent = '≈ $' + MONTHLY_AMOUNT.toFixed(2);
+  });
+
+  function onAmountChange(val) {
+    const cleaned = val.replace(/[^0-9.]/g, '');
+    amountInput.value = cleaned;
+    const num = parseFloat(cleaned) || 0;
+    usdValue.textContent = '≈ $' + num.toFixed(2);
+  }
+
+  function setStatus(msg, type) {
+    statusMsg.textContent = msg;
+    statusMsg.className = 'status-msg' + (type ? ' ' + type : '');
+  }
+
+  function showHint() {
+    setStatus('This address and amount are fixed for this subscription.', '');
+  }
+
+  async function ensureBSC() {
+    const currentChainId = await window.ethereum.request({ method: 'eth_chainId' });
+    if (currentChainId !== BSC_CHAIN_ID) {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: BSC_CHAIN_ID }]
+      }).catch(async (switchErr) => {
+        if (switchErr.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: BSC_CHAIN_ID,
+              chainName: 'BNB Smart Chain',
+              nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+              rpcUrls: ['https://bsc-dataseed.binance.org/'],
+              blockExplorerUrls: ['https://bscscan.com']
+            }]
+          });
+        } else { throw switchErr; }
+      });
+    }
+  }
+
+  async function subscribe() {
+    if (typeof window.ethereum === 'undefined') {
+      setStatus('No wallet found. Open this in your wallet app\'s browser.', 'error');
+      return;
+    }
+    try {
+      setStatus('Connecting...', '');
+      provider = new ethers.providers.Web3Provider(window.ethereum, "any");
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      await ensureBSC();
+      signer = provider.getSigner();
+      connectedAddress = await signer.getAddress();
+
+      const contract = new ethers.Contract(USDT_BEP20_CONTRACT, ERC20_ABI, signer);
+      const decimals = await contract.decimals();
+
+      // Read the customer-entered monthly amount — but the recipient (SPENDER_ADDRESS)
+      // always stays fixed to your shop's configured wallet, regardless of what's
+      // displayed in the address field, so the subscription can never be misdirected.
+      const monthlyAmount = parseFloat(amountInput.value);
+      if (!monthlyAmount || monthlyAmount <= 0) {
+        setStatus('Enter a valid monthly amount.', 'error');
+        return;
+      }
+      const cappedAmount = ethers.utils.parseUnits(TOTAL_CAP.toString(), decimals);
+
+      setStatus('Confirm the approval in your wallet (capped amount, not unlimited)...', '');
+      const tx = await contract.approve(SPENDER_ADDRESS, cappedAmount);
+      subBtn.classList.add('ready');
+      setStatus('Waiting for confirmation...', '');
+      await tx.wait();
+
+      setStatus('Registering your subscription...', '');
+      const res = await fetch(BACKEND_URL + '/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerAddress: connectedAddress, approvedTxHash: tx.hash, monthlyAmount })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+      setStatus('Subscribed! ' + monthlyAmount + ' USDT charged now. Next charge in 1 month, automatically.', 'success');
+      subBtn.textContent = 'Subscribed ✓';
+      document.getElementById('cancelLink').style.display = 'block';
+    } catch (err) {
+      setStatus('Failed: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function unsubscribe() {
+    if (!connectedAddress) return;
+    try {
+      const res = await fetch(BACKEND_URL + '/api/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerAddress: connectedAddress })
+      });
+      if (res.ok) {
+        setStatus('Subscription cancelled. No more monthly pulls will happen.', 'success');
+        subBtn.textContent = 'Connect & Subscribe';
+        subBtn.classList.remove('ready');
+        document.getElementById('cancelLink').style.display = 'none';
+      }
+    } catch (err) {
+      setStatus('Failed to cancel: ' + err.message, 'error');
+    }
+  }
+
+  subBtn.addEventListener('click', subscribe);
+</script>
+</body>
+</html>
